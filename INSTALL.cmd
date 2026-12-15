@@ -2,12 +2,12 @@
 setlocal EnableExtensions DisableDelayedExpansion
 
 rem Claude Desktop Multi-Instance - Installer
-rem Pemakaian: INSTALL.cmd [jumlah instance 1-9, default 2]
+rem Pemakaian: INSTALL.cmd [jumlah instance 1-9, default 2] [portable atau appdata]
 rem
 rem EXPECTED_HASH = SHA-256 scripts\install.ps1 (akhir baris LF). Perbarui setiap
 rem kali install.ps1 diubah. Ini mendeteksi file yang rusak atau berubah sendiri,
 rem bukan bukti keaslian: siapa pun yang bisa mengubah repo bisa mengubah keduanya.
-set "EXPECTED_HASH=66540D4BB7B576B728026B0AC9289E5EE2D39A3D029561CC53C08E630D3B4205"
+set "EXPECTED_HASH=C4FBACE4D2F78D59F1350B9C0FB3AC6B29F08191B53F048F39A8E33B054F338E"
 set "TARGET_SCRIPT=%~dp0scripts\install.ps1"
 set "SCRIPT_PATH=%~f0"
 
@@ -26,11 +26,22 @@ if not defined INSTANCES (
     exit /b 1
 )
 
+set "MODEARG=%~2"
+set "MODE="
+for %%M in (portable appdata) do if /i "%MODEARG%"=="%%M" set "MODE=%%M"
+if defined MODEARG if not defined MODE (
+    echo [ERROR] Pilihan kedua harus portable atau appdata.
+    pause
+    exit /b 1
+)
+set "MODEOPT="
+if defined MODE set "MODEOPT=-DataMode %MODE%"
+
 rem 2. Minta hak Administrator bila belum ada
 "%SystemRoot%\System32\fltmc.exe" >nul 2>&1
 if not errorlevel 1 goto :admin
 echo Meminta izin Administrator...
-"%PS%" -NoProfile -Command "$q=[char]34; Start-Process -Verb RunAs -FilePath ($env:SystemRoot + '\System32\cmd.exe') -ArgumentList ('/d /s /c ' + $q + $q + $env:SCRIPT_PATH + $q + ' ' + $env:INSTANCES + $q)"
+"%PS%" -NoProfile -Command "$q=[char]34; Start-Process -Verb RunAs -FilePath ($env:SystemRoot + '\System32\cmd.exe') -ArgumentList ('/d /s /c ' + $q + $q + $env:SCRIPT_PATH + $q + ' ' + $env:INSTANCES + ' ' + $env:MODE + $q)"
 if errorlevel 1 (
     echo [ERROR] Izin Administrator tidak diberikan.
     pause
@@ -55,7 +66,7 @@ if errorlevel 1 (
 )
 
 rem 4. Jalankan installer
-"%PS%" -NoProfile -ExecutionPolicy Bypass -File "%TARGET_SCRIPT%" -Instances %INSTANCES%
+"%PS%" -NoProfile -ExecutionPolicy Bypass -File "%TARGET_SCRIPT%" -Instances %INSTANCES% %MODEOPT%
 set "RC=%errorlevel%"
 pause
 exit /b %RC%
