@@ -1,0 +1,3 @@
+# install.ps1 harus selalu LF: INSTALL.cmd memeriksa hash SHA-256-nya.
+*.ps1 text eol=lf
+*.cmd text eol=crlf
